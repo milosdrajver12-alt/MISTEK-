@@ -7,6 +7,7 @@ type SiteChromeProps = {
   currentPath: Path | null;
   navigate: Navigate;
   children: ReactNode;
+  currentYear: number;
 };
 
 function SiteHeader({
@@ -114,8 +115,7 @@ function SiteHeader({
   );
 }
 
-function SiteFooter({ currentPath, navigate }: { currentPath: Path | null; navigate: Navigate }) {
-  const currentYear = new Date().getFullYear();
+function SiteFooter({ currentPath, navigate, currentYear }: { currentPath: Path | null; navigate: Navigate; currentYear: number }) {
 
   return (
     <footer className="site-footer section-dark">
@@ -214,7 +214,7 @@ function MobileNextPage({
   );
 }
 
-export function SiteChrome({ currentPath, navigate, children }: SiteChromeProps) {
+export function SiteChrome({ currentPath, navigate, children, currentYear }: SiteChromeProps) {
   const [showBackToTop, setShowBackToTop] = useState(false);
   const [scrollProgress, setScrollProgress] = useState(0);
 
@@ -250,7 +250,7 @@ export function SiteChrome({ currentPath, navigate, children }: SiteChromeProps)
         {children}
         <MobileNextPage currentPath={currentPath} navigate={navigate} />
       </div>
-      <SiteFooter currentPath={currentPath} navigate={navigate} />
+      <SiteFooter currentPath={currentPath} navigate={navigate} currentYear={currentYear} />
       <button
         type="button"
         className={`back-to-top ${showBackToTop ? 'is-visible' : ''}`}

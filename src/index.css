@@ -737,11 +737,11 @@ h1 em, h2 em, h3 em { color: #ffffff; font-family: inherit; font-style: normal; 
 .build-grid { display: grid; gap: 18px; grid-template-columns: repeat(4, minmax(0, 1fr)); }
 .build-card { min-width: 0; }
 .build-card h2 { font-size: clamp(22px, 2vw, 30px); }
-.build-card .plan-tagline { font-size: 11.5px; min-height: 34px; }
+.build-card .plan-tagline { font-size: 13px; min-height: 34px; }
 .build-card .plan-price strong { font-size: clamp(34px, 3vw, 48px); }
 .build-card ul { margin-bottom: 22px; }
-.build-card li { font-size: 11.5px; gap: 10px; padding: 9px 0; }
-.build-card .button { font-size: 11px; letter-spacing: .04em; min-height: 46px; padding: 12px 10px; }
+.build-card li { gap: 10px; padding: 9px 0; }
+.build-card .button { font-size: 12px; letter-spacing: .04em; min-height: 46px; padding: 12px 10px; }
 .plan-card {
   backdrop-filter: blur(14px);
   background: linear-gradient(160deg, rgba(38, 40, 45, 0.9) 0%, rgba(20, 22, 26, 0.94) 100%);
@@ -783,9 +783,10 @@ h1 em, h2 em, h3 em { color: #ffffff; font-family: inherit; font-style: normal; 
   letter-spacing: -.025em;
   margin: 0 0 8px;
 }
-.plan-tagline { color: #a9aeb6; font-size: 12px; line-height: 1.6; margin: 0 0 26px; min-height: 38px; }
-.plan-price { align-items: baseline; display: flex; gap: 10px; margin-bottom: 28px; }
+.plan-tagline { color: #a9aeb6; font-size: 13px; line-height: 1.6; margin: 0 0 26px; min-height: 38px; }
+.plan-price { align-items: baseline; display: flex; flex-wrap: wrap; gap: 4px 10px; margin-bottom: 28px; }
 .plan-price strong {
+  white-space: nowrap;
   color: #ffffff;
   font-size: clamp(40px, 4.4vw, 56px);
   font-style: normal;
@@ -808,7 +809,7 @@ h1 em, h2 em, h3 em { color: #ffffff; font-family: inherit; font-style: normal; 
   border-bottom: 1px solid rgba(255, 255, 255, 0.1);
   color: #e8ebef;
   display: flex;
-  font-size: 12.5px;
+  font-size: 13px;
   gap: 13px;
   padding: 11px 0;
 }
@@ -923,7 +924,7 @@ h1 em, h2 em, h3 em { color: #ffffff; font-family: inherit; font-style: normal; 
 .topic-selector { display: flex; flex-wrap: wrap; gap: 8px; }
 .topic-pill {
   background: transparent;
-  border: 1px solid var(--dark-line);
+  border: 1px solid #777b81;
   color: #b8bcc2;
   font-size: 11px;
   letter-spacing: .04em;
@@ -946,7 +947,7 @@ h1 em, h2 em, h3 em { color: #ffffff; font-family: inherit; font-style: normal; 
   width: 1px;
 }
 .contact-form label {
-  border-bottom: 1px solid var(--dark-line);
+  border-bottom: 1px solid #777b81;
   color: #a1a5ac;
   display: block;
   font-size: 10px;
@@ -1106,6 +1107,8 @@ h1 em, h2 em, h3 em { color: #ffffff; font-family: inherit; font-style: normal; 
 
 @media (max-width: 1180px) {
   .hero-content { margin-left: clamp(48px, 7vw, 120px); max-width: 560px; }
+  .hero-rail { display: none; }
+  .build-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .hero-mark { right: 5%; }
   .hero-mark img { height: 170px; width: 170px; }
 }
@@ -1118,7 +1121,8 @@ h1 em, h2 em, h3 em { color: #ffffff; font-family: inherit; font-style: normal; 
   .hero-mark { opacity: .28; right: -10px; top: 320px; z-index: 0; }
   .home-path-grid { gap: 14px; grid-template-columns: 1fr; margin-top: 40px; }
   .home-path-card { min-height: 140px; padding: 22px; }
-  .build-grid { gap: 14px; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .build-grid { gap: 14px; }
+  .maintenance-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .plan-tagline { min-height: 0; }
   .services-cta { align-items: start; flex-direction: column; }
   .services-cta-actions { align-items: flex-start; }
@@ -1303,16 +1307,9 @@ h1 em, h2 em, h3 em { color: #ffffff; font-family: inherit; font-style: normal; 
   .portfolio-cta .button { min-height: 48px; width: 100%; }
 
   .maintenance-grid {
-    display: flex;
-    gap: 14px;
-    overflow-x: auto;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 30px;
     padding: 18px 0 12px;
-    scroll-snap-type: x mandatory;
-    scrollbar-width: thin;
-  }
-  .maintenance-grid .plan-card {
-    flex: 0 0 82%;
-    scroll-snap-align: center;
   }
   .picker-head { margin-bottom: 32px; }
   .picker-head h1 { font-size: clamp(30px, 9vw, 42px); }
@@ -1338,22 +1335,17 @@ h1 em, h2 em, h3 em { color: #ffffff; font-family: inherit; font-style: normal; 
   .offer-badge { display: inline-block; margin-top: 0; }
   .plan-card { padding: 20px 16px; }
   .plan-card h2 { font-size: clamp(24px, 7vw, 30px); }
-  .plan-tagline { font-size: 11px; margin-bottom: 18px; }
+  .plan-tagline { font-size: 14px; margin-bottom: 18px; }
   .plan-price { margin-bottom: 18px; }
   .plan-price strong { font-size: 34px; }
   .plan-includes { margin: -14px 0 20px; }
   .plan-card ul { margin-bottom: 20px; }
-  .plan-card li { font-size: 12px; padding: 9px 0; }
-  .build-card { padding: 16px 14px; }
-  .build-card h2 { font-size: 19px; }
-  .build-card .plan-tagline { font-size: 10.5px; margin-bottom: 14px; min-height: 0; }
+  .plan-card li { font-size: 14px; padding: 9px 0; }
+  .build-card h2 { font-size: clamp(24px, 7vw, 30px); }
+  .build-card .plan-tagline { font-size: 14px; margin-bottom: 14px; min-height: 0; }
   .build-card .plan-price { margin-bottom: 14px; }
-  .build-card .plan-price strong { font-size: 30px; }
-  .build-card .plan-price small { font-size: 9px; }
-  .build-card ul { margin-bottom: 16px; }
-  .build-card li { font-size: 10.5px; gap: 8px; padding: 7px 0; }
-  .build-card li svg { width: 13px; height: 13px; }
-  .build-card .button { font-size: 10px; min-height: 42px; padding: 10px 8px; }
+  .build-card li { font-size: 14px; gap: 10px; padding: 9px 0; }
+  .build-card .button { font-size: 13px; min-height: 48px; padding: 10px 8px; }
 
   .contact { display: block; padding: 52px 20px 64px; }
   .contact-page { display: block; min-height: auto; }
@@ -1432,6 +1424,10 @@ h1 em, h2 em, h3 em { color: #ffffff; font-family: inherit; font-style: normal; 
   .footer-nav { flex-wrap: wrap; gap: 12px 20px; margin-top: 28px; }
   .footer-nav a { font-size: 11px; padding: 4px 0; }
   .footer-bottom { align-items: start; flex-direction: column; gap: 10px; margin-top: 0; }
+}
+
+@media (max-width: 520px) {
+  .build-grid { grid-template-columns: minmax(0, 1fr); }
 }
 
 @media (prefers-reduced-motion: reduce) {

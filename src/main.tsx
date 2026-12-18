@@ -6,7 +6,8 @@ import './index.css';
 
 const root = document.getElementById('root')!;
 const initialRoute = readRoute();
-const app = <StrictMode><App initialRoute={initialRoute} /></StrictMode>;
+const initialYear = Number(root.dataset.year) || new Date().getFullYear();
+const app = <StrictMode><App initialRoute={initialRoute} initialYear={initialYear} /></StrictMode>;
 
 // Static HTML represents a neutral visitor. A saved selection changes the links
 // throughout the site, so render that state directly instead of hydrating stale links.

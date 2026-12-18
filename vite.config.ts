@@ -25,9 +25,10 @@ function renderHead(template: string, path: Path | null) {
 
 function renderPage(template: string, path: Path | null) {
   const initialRoute = { path, selection: {}, picker: false };
-  const content = renderToString(createElement(App, { initialRoute }));
+  const initialYear = new Date().getFullYear();
+  const content = renderToString(createElement(App, { initialRoute, initialYear }));
   return renderHead(template, path).replace('<div id="root"></div>',
-    () => `<div id="root" data-page="${path ?? '404'}">${content}</div>`);
+    () => `<div id="root" data-page="${path ?? '404'}" data-year="${initialYear}">${content}</div>`);
 }
 
 export default defineConfig({

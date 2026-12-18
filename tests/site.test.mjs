@@ -40,7 +40,10 @@ async function fixture(t, width = 1366, height = 820) {
     if (url.href === 'https://api.web3forms.com/submit') {
       api.requests.push(request.postData());
       if (api.mode === 'timeout') return;
-      return route.fulfill({ headers: { 'Access-Control-Allow-Origin': origin }, json: { success: api.mode === 'success' } });
+      const success = api.mode === 'hold'
+        ? await new Promise(resolve => { api.release = resolve; })
+        : api.mode === 'success';
+      return route.fulfill({ headers: { 'Access-Control-Allow-Origin': origin }, json: { success } });
     }
     if (url.origin !== origin || request.method() !== 'GET') return route.abort();
     const path = url.pathname;
@@ -121,11 +124,14 @@ test('All 12 packages persist across reload, history and independent URL entry',
   await page.locator('.main-nav [aria-current]').click();
   assert.match(await page.locator('.selection-summary').innerText(), /Premium.*Samo hosting/);
   await visit('/kontakt?izrada=pro');
-  await page.waitForSelector('.maintenance-grid');
+  await page.waitForSelector('form');
+  assert.match(await page.locator('.selection-summary').innerText(), /Pro.*Održavanje nije odabrano/);
+  await visit('/cenovnik?izrada=pro&korak=2');
   await page.locator('.menu-toggle').click();
   await page.locator('.nav-cta').click();
-  assert.equal(await page.locator('form').count(), 0);
-  await page.locator('.general-link').click();
+  await page.waitForSelector('form');
+  assert.match(await page.locator('.selection-summary').innerText(), /Pro.*Održavanje nije odabrano/);
+  await page.getByRole('button', { name: 'Opšti upit' }).click();
   assert.match(await page.locator('.selection-summary').textContent(), /Opšti upit/);
 });
 
@@ -177,7 +183,7 @@ test('General inquiry, validation, rejection, timeout, success and editing', asy
   assert.match(await page.locator('[role=alert]').textContent(), /isteklo/);
   assert.equal(await message.inputValue(), 'Izmena');
   await page.locator('.topic-pill').nth(1).click();
-  await page.locator('.maintenance-grid a').first().click();
+  await page.getByRole('button', { name: /Standard Plus/ }).click();
   api.mode = 'success';
   await send.click();
   await page.waitForSelector('[role=status]');
@@ -186,3 +192,201 @@ test('General inquiry, validation, rejection, timeout, success and editing', asy
   await message.fill('Nova poruka');
   assert.equal(await page.locator('[role=status]').count(), 0);
 });
+
+async function assertFeedbackVisible(page, role) {
+  const feedback = page.getByRole(role);
+  await feedback.waitFor();
+  await page.waitForFunction(selector => {
+    const rect = document.querySelector(selector).getBoundingClientRect();
+    const header = document.querySelector('.site-header').getBoundingClientRect();
+    return rect.top >= header.bottom - 1 && rect.bottom <= innerHeight + 1;
+  }, '[role="' + role + '"]');
+}
+
+test('Optimized favicon and original social image', async () => {
+  const favicon = files.get('/favicon.png');
+  assert.ok(favicon.length < 15 * 1024);
+  assert.equal(favicon.readUInt32BE(16), 96);
+  assert.equal(favicon.readUInt32BE(20), 96);
+  const social = files.get('/Mistek_Digital_Web_Orbital_Logo.png');
+  assert.equal(social.length, 1623898);
+  for (const [path, body] of files) {
+    if (!path.endsWith('.html')) continue;
+    const html = body.toString();
+    assert.match(html, /rel="icon"[^>]*href="\/favicon\.png"/);
+    assert.match(html, /property="og:image"[^>]*Mistek_Digital_Web_Orbital_Logo\.png/);
+    assert.match(html, /name="twitter:image"[^>]*Mistek_Digital_Web_Orbital_Logo\.png/);
+  }
+});
+
+test('Contact navigation and partial package inquiries on mobile and desktop', async t => {
+  const { page, visit, api } = await fixture(t);
+  for (const width of [390, 1366]) {
+    await page.setViewportSize({ width, height: 844 });
+    for (const path of ['/', '/usluge', '/portfolio', '/o-nama', '/cenovnik?izrada=starter&korak=2']) {
+      await visit('/cenovnik?izrada=starter&korak=2');
+      if (!path.startsWith('/cenovnik')) await visit(path);
+      if (width <= 720) await page.locator('.menu-toggle').click();
+      await page.locator('.main-nav .nav-cta').click();
+      assert.equal(new URL(page.url()).pathname, '/kontakt');
+      assert.match(await page.locator('.selection-summary').innerText(), /Starter.*Održavanje nije odabrano/);
+    }
+  }
+  await visit('/kontakt?izrada=pro');
+  await page.reload();
+  await page.waitForSelector('#root:not([data-page]) main');
+  await page.fill('[name=name]', 'Test');
+  await page.fill('[name=email]', 'test@example.invalid');
+  await page.fill('textarea', 'Proba');
+  api.mode = 'success';
+  await page.locator('[type=submit]').click();
+  await assertFeedbackVisible(page, 'status');
+  assert.match(api.requests[0], /Pro.*Održavanje nije odabrano/);
+  assert.match(await page.getByRole('status').textContent(), /Pro.*Održavanje nije odabrano/);
+});
+
+test('Delayed success and rejection identify the submitted package after navigation', async t => {
+  const { page, visit, api } = await fixture(t, 390, 844);
+  for (const success of [true, false]) {
+    await visit('/kontakt?izrada=pro&odrzavanje=standard-gold');
+    await page.fill('[name=name]', 'Test');
+    await page.fill('[name=email]', 'test@example.invalid');
+    await page.fill('textarea', 'Proba');
+    api.mode = 'hold';
+    await page.locator('[type=submit]').click();
+    await page.waitForSelector('fieldset[disabled]');
+    await page.locator('a.flow-step').first().click();
+    await page.locator('.build-card button').first().click();
+    await page.locator('.maintenance-grid a').first().click();
+    assert.match(await page.locator('.selection-summary').innerText(), /Starter.*Standard Plus/);
+    assert.match(await page.locator('.form-message').innerText(), /prethodni upit: Pro.*Standard Gold/);
+    assert.equal(await page.locator('[type=submit]').isDisabled(), true);
+    assert.match(api.requests.at(-1), /Pro.*Standard Gold/);
+    assert.equal(typeof api.release, 'function');
+    api.release(success);
+    const role = success ? 'status' : 'alert';
+    await assertFeedbackVisible(page, role);
+    const feedback = await page.getByRole(role).innerText();
+    assert.match(feedback, /Pro.*Standard Gold/);
+    assert.match(feedback, /Trenutni izbor nije poslat/);
+    assert.doesNotMatch(feedback, /Starter|Standard Plus/);
+    assert.match(await page.locator('.selection-summary').innerText(), /Starter.*Standard Plus/);
+    assert.equal(await page.locator('textarea').inputValue(), success ? '' : 'Proba');
+    assert.equal(await page.locator('[type=submit]').isEnabled(), true);
+    await page.locator('textarea').fill('Novi upit');
+    assert.equal(await page.getByRole(role).count(), 0);
+  }
+});
+
+test('Inline package controls keep focus and scroll, feedback is in view', async t => {
+  const { page, visit, api } = await fixture(t, 390, 844);
+  await visit('/kontakt?izrada=pro&odrzavanje=standard-gold');
+  const hosting = page.getByRole('button', { name: /Samo hosting/ });
+  await hosting.focus();
+  await hosting.scrollIntoViewIfNeeded();
+  const before = await page.evaluate(() => scrollY);
+  assert.ok(before > 0);
+  await page.keyboard.press('Enter');
+  assert.ok(await hosting.evaluate(e => e === document.activeElement));
+  await page.waitForFunction(() => document.querySelector('.selection-summary').textContent.includes('Samo hosting'));
+  assert.equal(new URL(page.url()).pathname, '/kontakt');
+  assert.ok(Math.abs(await page.evaluate(() => scrollY) - before) < 80);
+  const visible = await hosting.boundingBox();
+  assert.ok(visible.y >= 68 && visible.y + visible.height <= 844);
+
+  await page.fill('[name=name]', 'Test');
+  await page.fill('[name=email]', 'test@example.invalid');
+  await page.fill('textarea', 'Proba');
+  const send = page.locator('[type=submit]');
+  api.mode = 'error';
+  await send.click();
+  await assertFeedbackVisible(page, 'alert');
+  assert.match(await page.getByRole('alert').innerText(), /Samo hosting/);
+  api.mode = 'success';
+  await send.click();
+  await assertFeedbackVisible(page, 'status');
+  assert.match(await page.getByRole('status').innerText(), /Samo hosting/);
+
+  // The opaque neutral borders contrast with the dark form background.
+  const ratios = await page.locator('.topic-pill:not(.is-selected), .contact-form label').evaluateAll(elements =>
+    elements.map(element => {
+      const border = getComputedStyle(element).borderBottomColor.match(/\d+/g).slice(0, 3).map(Number);
+      function luminance(rgb) {
+        const [r, g, b] = rgb.map(value => {
+          const channel = value / 255;
+          return channel <= 0.04045 ? channel / 12.92 : ((channel + 0.055) / 1.055) ** 2.4;
+        });
+        return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+      }
+      return (luminance(border) + 0.05) / (luminance([41, 41, 41]) + 0.05);
+    }));
+  assert.ok(ratios.every(ratio => ratio >= 3), String(ratios));
+});
+
+test('Responsive pricing, visible maintenance options and unobstructed hero CTA', async t => {
+  const { page, visit } = await fixture(t);
+  for (const width of [320, 360, 390, 412, 480, 520, 521, 568, 720, 721, 768, 900, 901, 960, 1024, 1100, 1180, 1181, 1366, 1920]) {
+    await page.setViewportSize({ width, height: 844 });
+    await visit('/cenovnik?upit=opsti');
+    const cards = await page.locator('.build-card').evaluateAll(elements => elements.map(element => {
+      const price = element.querySelector('.plan-price strong');
+      const priceBox = price.getBoundingClientRect();
+      const cardBox = element.getBoundingClientRect();
+      return [
+        priceBox.height / parseFloat(getComputedStyle(price).lineHeight),
+        priceBox.right <= cardBox.right,
+        parseFloat(getComputedStyle(element.querySelector('li')).fontSize),
+        element.scrollWidth <= element.clientWidth + 1,
+        Math.round(cardBox.y),
+      ];
+    }));
+    assert.ok(cards.every(([lines, fits, size, noOverflow]) => lines < 1.05 && fits && size >= 13 && noOverflow), width + ': ' + JSON.stringify(cards));
+    const note = await page.locator('.build-card .plan-note').first().evaluate(element => {
+      const text = element.firstChild;
+      const amount = text.textContent.match(/65\s€$/);
+      const range = document.createRange();
+      range.setStart(text, amount.index);
+      range.setEnd(text, text.length);
+      return range.getClientRects().length;
+    });
+    assert.equal(note, 1, 'Additional page price wraps at ' + width);
+    const firstRowCards = cards.filter(card => card[4] === cards[0][4]).length;
+    assert.equal(firstRowCards, width <= 520 ? 1 : width <= 1180 ? 2 : 4);
+    await page.locator('.build-card button').first().click();
+    await page.waitForSelector('.maintenance-grid');
+    const maintenance = await page.locator('.maintenance-grid').evaluate(grid => ({
+      width: grid.clientWidth, scrollWidth: grid.scrollWidth,
+      cards: [...grid.querySelectorAll('article')].map(card => {
+        const rect = card.getBoundingClientRect();
+        return [rect.left, rect.right, rect.top, rect.bottom, card.querySelector('.plan-price strong').textContent];
+      }),
+    }));
+    assert.ok(maintenance.scrollWidth <= maintenance.width + 1, JSON.stringify(maintenance));
+    assert.match(maintenance.cards[2][4], /10 €/);
+    assert.ok(maintenance.cards.every(([left, right]) => left >= 0 && right <= width));
+    if (width <= 720) assert.ok(maintenance.cards.every((card, i) => !i || card[2] >= maintenance.cards[i - 1][3]));
+    await visit('/');
+    const overlap = await page.evaluate(() => {
+      const rail = document.querySelector('.hero-rail');
+      const button = document.querySelector('.hero-actions .button');
+      if (getComputedStyle(rail).display === 'none') return false;
+      const a = rail.getBoundingClientRect(), b = button.getBoundingClientRect();
+      return a.left < b.right && a.right > b.left && a.top < b.bottom && a.bottom > b.top;
+    });
+    assert.equal(overlap, false, String(width));
+  }
+});
+
+test('Prerender hydrates without mismatch across a calendar-year change', async t => {
+  const { page, visit } = await fixture(t);
+  const buildYear = Number(files.get('/index.html').toString().match(/data-year="(\d+)"/)[1]);
+  for (const year of [buildYear - 1, buildYear + 1]) {
+    await page.clock.setFixedTime(new Date(year, 0, 15, 12));
+    for (const path of ['/', '/usluge', '/portfolio', '/cenovnik', '/kontakt', '/o-nama', '/missing']) {
+      await visit(path);
+      await page.waitForFunction(year => document.querySelector('.footer-bottom').textContent.includes('© ' + year), year);
+      if (path === '/') assert.match(await page.locator('.hero-rail').innerText(), new RegExp('STUDIO / ' + year));
+    }
+  }
+});
+

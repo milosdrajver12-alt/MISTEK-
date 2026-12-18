@@ -3,8 +3,7 @@ import type { Navigate } from '../useNavigation';
 import { InternalLink } from '../PageElements';
 
 
-export function HomePage({ navigate }: { navigate: Navigate }) {
-  const currentYear = new Date().getFullYear();
+export function HomePage({ navigate, currentYear }: { navigate: Navigate; currentYear: number }) {
 
   return (
     <main>

@@ -1,24 +1,42 @@
 import { AlertCircle, Check, Instagram, Mail, Phone, Send } from 'lucide-react';
 import type { Navigate } from '../useNavigation';
 import { FlowSteps } from '../PageElements';
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { contactInfo } from '../siteData';
 import type { useInquiry } from '../useInquiry';
 import { buildPlans, maintenancePlans, buildTopicFor, maintenanceTopicFor } from '../plans';
 import { workflowUrl } from '../workflow';
 
 export function ContactPage({ navigate, inquiry }: { navigate: Navigate; inquiry: ReturnType<typeof useInquiry> }) {
-  const { field, submit, pending, formStatus, errorMessage } = inquiry;
+  const { field, submit, pending, formStatus, errorMessage, submittedTopic } = inquiry;
+  const feedbackRef = useRef<HTMLParagraphElement>(null);
   const [ready, setReady] = useState(false);
   useEffect(() => setReady(true), []);
   const { build, maintenance } = navigate.selection;
-  const selectedTopic = build && maintenance
-    ? `${buildTopicFor(build)} + ${maintenanceTopicFor(maintenance)}`
+  const selectedTopic = build
+    ? `${buildTopicFor(build)} + ${maintenance ? maintenanceTopicFor(maintenance) : 'Održavanje nije odabrano'}`
     : 'Opšti upit';
+  const previousSubmission = submittedTopic !== null && submittedTopic !== selectedTopic;
+
+  useEffect(() => {
+    const focused = document.activeElement;
+    if (focused instanceof HTMLElement && focused.matches('.topic-pill:focus')) {
+      focused.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+    }
+  }, [selectedTopic]);
+
+  useEffect(() => {
+    if (formStatus !== 'success' && formStatus !== 'error') return;
+    const feedback = feedbackRef.current;
+    if (!feedback) return;
+    if (document.activeElement === document.body) feedback.focus({ preventScroll: true });
+    feedback.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+  }, [formStatus, submittedTopic]);
+
   const choose = (selection: Navigate['selection']) => {
     if (pending) return;
     inquiry.clearFeedback();
-    navigate.open(workflowUrl('/kontakt', selection));
+    navigate.open(workflowUrl('/kontakt', selection), { preserveScroll: true });
   };
 
   return (
@@ -138,25 +156,26 @@ export function ContactPage({ navigate, inquiry }: { navigate: Navigate; inquiry
               Podatke iz obrasca šaljete studiju MISTEK DIGITAL WEB putem servisa Web3Forms
               kako bismo odgovorili na vaš upit.
             </p>
-            <div className="form-bottom">
-              <button className="button button-light" type="submit" disabled={formStatus === 'loading'}>
-                {formStatus === 'loading' ? 'Šaljem poruku...' : 'Pošalji poruku'} <Send size={16} />
-              </button>
-              <span>Odgovaramo u najkraćem roku.</span>
-            </div>
           </fieldset>
           {formStatus === 'success' && (
-            <p className="form-message success-message" role="status" aria-live="polite">
+            <p ref={feedbackRef} tabIndex={-1} className="form-message success-message" role="status" aria-live="polite">
               <Check size={15} aria-hidden="true" />
-              Vaša poruka je uspešno poslata!
+              <span>{previousSubmission ? 'Prethodni upit je uspešno poslat!' : 'Vaša poruka je uspešno poslata!'} Tema upita: {submittedTopic}.{previousSubmission && ' Trenutni izbor nije poslat.'}</span>
             </p>
           )}
           {formStatus === 'error' && (
-            <p className="form-message error-message" role="alert">
+            <p ref={feedbackRef} tabIndex={-1} className="form-message error-message" role="alert">
               <AlertCircle size={15} aria-hidden="true" />
-              {errorMessage || 'Došlo je do greške prilikom slanja poruke. Pokušajte ponovo.'}
+              <span>{errorMessage || 'Došlo je do greške prilikom slanja poruke. Pokušajte ponovo.'}{submittedTopic && ` Tema upita: ${submittedTopic}.`}{previousSubmission && ' Trenutni izbor nije poslat.'}</span>
             </p>
           )}
+          {pending && previousSubmission && <p className="form-message">Šaljemo prethodni upit: {submittedTopic}. Trenutni izbor nije poslat.</p>}
+          <div className="form-bottom">
+            <button className="button button-light" type="submit" disabled={!ready || pending}>
+              {pending ? 'Šaljem poruku...' : 'Pošalji poruku'} <Send size={16} />
+            </button>
+            <span>Odgovaramo u najkraćem roku.</span>
+          </div>
         </form>
       </section>
     </main>

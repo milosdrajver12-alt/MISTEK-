@@ -24,9 +24,8 @@ function query({ build, maintenance }: Selection) {
 export function workflowUrl(path: Path, selection: Selection, picker = false) {
   if (path !== '/cenovnik' && path !== '/kontakt') return path;
   const params = query(selection);
-  if (selection.build && (picker || (path === '/kontakt' && !selection.maintenance))) {
+  if (selection.build && path === '/cenovnik' && picker) {
     params.set('korak', '2');
-    path = '/cenovnik';
   }
   return path + '?' + params;
 }
@@ -55,7 +54,6 @@ export function readRoute(previous?: Selection) {
       selection = {};
     }
   }
-  const picker = !!selection.build && ((path === '/kontakt' && !selection.maintenance) ||
-    (path === '/cenovnik' && params.get('korak') === '2'));
-  return { path: picker ? '/cenovnik' as const : path, selection, picker };
+  const picker = !!selection.build && path === '/cenovnik' && params.get('korak') === '2';
+  return { path, selection, picker };
 }

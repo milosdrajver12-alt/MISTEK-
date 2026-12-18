@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
 import { SiteChrome } from './SiteChrome';
 import { useInquiry } from './useInquiry';
 import { useNavigation } from './useNavigation';
@@ -11,14 +11,16 @@ import { AboutPage } from './pages/AboutPage';
 import { ContactPage } from './pages/ContactPage';
 import { NotFoundPage } from './pages/NotFoundPage';
 
-function App({ initialRoute }: { initialRoute: ReturnType<typeof readRoute> }) {
+function App({ initialRoute, initialYear }: { initialRoute: ReturnType<typeof readRoute>; initialYear: number }) {
+  const [currentYear, setCurrentYear] = useState(initialYear);
+  useEffect(() => setCurrentYear(new Date().getFullYear()), []);
   const { currentPath, picker, navigate } = useNavigation(initialRoute);
-  const inquiry = useInquiry(navigate.selection);
+  const inquiry = useInquiry();
 
   let page: ReactNode;
   switch (currentPath) {
     case '/':
-      page = <HomePage navigate={navigate} />;
+      page = <HomePage navigate={navigate} currentYear={currentYear} />;
       break;
     case '/usluge':
       page = <ServicesPage navigate={navigate} />;
@@ -40,7 +42,7 @@ function App({ initialRoute }: { initialRoute: ReturnType<typeof readRoute> }) {
   }
 
   return (
-    <SiteChrome currentPath={currentPath} navigate={navigate}>
+    <SiteChrome currentPath={currentPath} navigate={navigate} currentYear={currentYear}>
       {page}
     </SiteChrome>
   );

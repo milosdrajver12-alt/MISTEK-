@@ -6,7 +6,7 @@ export type Navigate = {
   selection: Selection;
   href: (path: Path) => string;
   onClick: (event: MouseEvent<HTMLAnchorElement>) => void;
-  open: (url: string) => void;
+  open: (url: string, options?: { preserveScroll?: boolean }) => void;
 };
 
 export function useNavigation(initialRoute: ReturnType<typeof readRoute>) {
@@ -109,12 +109,12 @@ export function useNavigation(initialRoute: ReturnType<typeof readRoute>) {
   const navigate: Navigate = {
     selection,
     href: path => workflowUrl(path, selection),
-    open(url) {
+    open(url, options) {
       if (url !== location.pathname + location.search + location.hash) {
         history.pushState({}, '', url);
         setRoute(readRoute(selection));
       }
-      window.scrollTo(0, 0);
+      if (!options?.preserveScroll) window.scrollTo(0, 0);
     },
     onClick(event) {
       if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey || event.button !== 0) return;

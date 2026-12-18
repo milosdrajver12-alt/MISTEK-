@@ -1,5 +1,4 @@
 import { useEffect, useState, type FormEvent, type ChangeEvent } from 'react';
-import type { Navigate } from './useNavigation';
 import { web3FormsAccessKey, web3FormsEndpoint } from './siteData';
 
 type FormStatus = 'idle' | 'loading' | 'success' | 'error';
@@ -7,17 +6,12 @@ type FormStatus = 'idle' | 'loading' | 'success' | 'error';
 const emptyDraft = { name: '', email: '', phone: '', message: '' };
 
 // Keep the draft and request alive across client-side route changes.
-export function useInquiry(selection: Navigate['selection']) {
+export function useInquiry() {
   const [draft, setDraft] = useState(emptyDraft);
   const [formStatus, setFormStatus] = useState<FormStatus>('idle');
   const [errorMessage, setErrorMessage] = useState('');
+  const [submittedTopic, setSubmittedTopic] = useState<string | null>(null);
   const pending = formStatus === 'loading';
-
-  // History navigation may change the package without going through the form.
-  useEffect(() => {
-    setFormStatus(status => status === 'loading' ? status : 'idle');
-    setErrorMessage('');
-  }, [selection.build, selection.maintenance]);
 
   useEffect(() => {
     if (!pending) return;
@@ -33,6 +27,7 @@ export function useInquiry(selection: Navigate['selection']) {
     if (!pending) {
       setFormStatus('idle');
       setErrorMessage('');
+      setSubmittedTopic(null);
     }
   };
 
@@ -58,11 +53,14 @@ export function useInquiry(selection: Navigate['selection']) {
     const message = String(rawData.get('message') ?? '').trim();
 
     if (!name || !email || !message) {
+      setSubmittedTopic(selectedTopic);
       setFormStatus('error');
       setErrorMessage('Molimo vas da popunite ime, email adresu i poruku.');
       return;
     }
 
+    // The topic and form data belong to this submission even if navigation changes.
+    setSubmittedTopic(selectedTopic);
     setFormStatus('loading');
     setErrorMessage('');
 
@@ -108,5 +106,5 @@ export function useInquiry(selection: Navigate['selection']) {
     }
   };
 
-  return { field, submit, pending, formStatus, errorMessage, clearFeedback };
+  return { field, submit, pending, formStatus, errorMessage, submittedTopic, clearFeedback };
 }

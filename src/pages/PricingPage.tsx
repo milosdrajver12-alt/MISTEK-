@@ -30,7 +30,7 @@ export function PricingPage({ navigate, picker }: { navigate: Navigate; picker: 
               <em>održavanja.</em>
             </h1>
             <p className="picker-note">
-              Izabrali ste <strong>{selectedBuild.name}</strong> ({selectedBuild.price} €). Hosting i
+              Izabrali ste <strong>{selectedBuild.name}</strong> ({selectedBuild.price}{'\u00a0'}€). Hosting i
               održavanje se naplaćuju mesečno od dana pokretanja sajta.
             </p>
           </div>
@@ -57,7 +57,7 @@ export function PricingPage({ navigate, picker }: { navigate: Navigate; picker: 
                     </li>
                   ))}
                 </ul>
-                {plan.note && <p className="plan-note">{plan.note}</p>}
+                {plan.note && <p className="plan-note">{plan.note.replace(' €', '\u00a0€')}</p>}
                 <InternalLink
                   className={`button ${plan.isPremium ? 'button-light' : 'button-outline'}`}
                   path="/kontakt"
@@ -84,7 +84,7 @@ export function PricingPage({ navigate, picker }: { navigate: Navigate; picker: 
         index="04 / 06"
         eyebrow="Paketi i cene"
         title={<>Cenovnik</>}
-        description={`Izradu plaćate jednokratno. Mesečni paketi počinju od ${Math.min(...maintenancePlans.map(plan => Number(plan.price)))} € i naplaćuju se od pokretanja sajta.`}
+        description={`Izradu plaćate jednokratno. Mesečni paketi počinju od ${Math.min(...maintenancePlans.map(plan => Number(plan.price)))}\u00a0€ i naplaćuju se od pokretanja sajta.`}
       />
       <section className="pricing section-dark pricing-page">
         <FlowSteps step={1} navigate={navigate} />
@@ -112,7 +112,7 @@ export function PricingPage({ navigate, picker }: { navigate: Navigate; picker: 
                   </li>
                 ))}
               </ul>
-              {plan.note && <p className="plan-note">{plan.note}</p>}
+              {plan.note && <p className="plan-note">{plan.note.replace(' €', '\u00a0€')}</p>}
               <button
                 type="button"
                 className="button button-outline"
