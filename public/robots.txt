@@ -1,4 +1,4 @@
 User-agent: *
 Allow: /
 
-Sitemap: https://mistek.rs
+Sitemap: https://mistek.rs/sitemap.xml

@@ -5,7 +5,7 @@ export type PageMeta = {
   description: string;
 };
 
-export const siteOrigin = 'https://mistekdigitalweb.rs';
+export const siteOrigin = 'https://mistek.rs';
 export const missingPage: PageMeta = {
   title: 'Stranica nije pronađena — MISTEK DIGITAL WEB',
   description: 'Proverite adresu ili se vratite na početnu stranicu studija MISTEK DIGITAL WEB.',
